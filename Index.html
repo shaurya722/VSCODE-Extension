@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AI Usage Statistics</title>
+    <style>
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+          sans-serif;
+        margin: 0;
+        padding: 20px;
+        background: var(--vscode-editor-background);
+        color: var(--vscode-editor-foreground);
+      }
+      .container {
+        max-width: 1200px;
+        margin: 0 auto;
+      }
+      .header {
+        text-align: center;
+        margin-bottom: 30px;
+        padding: 20px;
+        background: var(--vscode-editor-inactiveSelectionBackground);
+        border-radius: 8px;
+      }
+      .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 20px;
+        margin-bottom: 30px;
+      }
+      .stat-card {
+        background: var(--vscode-editor-background);
+        border: 1px solid var(--vscode-panel-border);
+        border-radius: 8px;
+        padding: 20px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+      }
+      .stat-card h3 {
+        margin-top: 0;
+        color: var(--vscode-textLink-foreground);
+        border-bottom: 2px solid var(--vscode-textLink-foreground);
+        padding-bottom: 10px;
+      }
+      .stat-item {
+        margin: 10px 0;
+        padding: 10px;
+        background: var(--vscode-editor-inactiveSelectionBackground);
+        border-radius: 4px;
+      }
+      .stat-label {
+        font-weight: bold;
+        color: var(--vscode-textPreformat-foreground);
+      }
+      .stat-value {
+        margin-top: 5px;
+        word-break: break-all;
+        font-family: "Courier New", monospace;
+        font-size: 12px;
+      }
+      .user-stats {
+        background: var(--vscode-textBlockQuote-background);
+        padding: 15px;
+        border-radius: 8px;
+        margin-bottom: 20px;
+      }
+      .tabs {
+        display: flex;
+        border-bottom: 1px solid var(--vscode-panel-border);
+        margin-bottom: 20px;
+      }
+      .tab {
+        padding: 10px 20px;
+        cursor: pointer;
+        border: none;
+        background: none;
+        color: var(--vscode-foreground);
+        border-bottom: 2px solid transparent;
+      }
+      .tab.active {
+        border-bottom-color: var(--vscode-textLink-foreground);
+        background: var(--vscode-editor-inactiveSelectionBackground);
+      }
+      .tab-content {
+        display: none;
+      }
+      .tab-content.active {
+        display: block;
+      }
+      .refresh-btn {
+        background: var(--vscode-button-background);
+        color: var(--vscode-button-foreground);
+        border: none;
+        padding: 10px 20px;
+        border-radius: 4px;
+        cursor: pointer;
+        margin-bottom: 20px;
+      }
+      .refresh-btn:hover {
+        background: var(--vscode-button-hoverBackground);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="header">
+        <h1>🤖 AI Usage Statistics</h1>
+        <p>Track your AI model usage, history, and code generation</p>
+      </div>
+
+      <button class="refresh-btn" onclick="refreshData()">
+        🔄 Refresh Data
+      </button>
+
+      <div class="user-stats">
+        <h3>👤 User Activity</h3>
+        <div class="stat-item">
+          <div class="stat-label">Characters Typed:</div>
+          <div class="stat-value">${userTypedChars} characters</div>
+        </div>
+      </div>
+
+      <div class="tabs">
+        <button class="tab active" onclick="showTab('models')">
+          🤖 AI Models
+        </button>
+        <button class="tab" onclick="showTab('history')">📚 History</button>
+        <button class="tab" onclick="showTab('sessions')">💬 Sessions</button>
+        <button class="tab" onclick="showTab('raw')">🔧 Raw Data</button>
+      </div>
+
+      <div id="models" class="tab-content active">
+        <div class="stats-grid">
+          <div class="stat-card">
+            <h3>Selected Models</h3>
+            ${ parsedData.models.length > 0 ? parsedData.models .map( (model) =>
+            `
+            <div class="stat-item">
+              <div class="stat-label">${model.key}</div>
+              <div class="stat-value">${model.value}</div>
+            </div>
+            ` ) .join("") : '
+            <div class="stat-item">No model selection data found</div>
+            ' }
+          </div>
+          <div class="stat-card">
+            <h3>AI Settings</h3>
+            ${ Object.keys(parsedData.settings).length > 0 ?
+            Object.entries(parsedData.settings) .map( ([key, value]) => `
+            <div class="stat-item">
+              <div class="stat-label">${key}</div>
+              <div class="stat-value">${JSON.stringify( value, null, 2 )}</div>
+            </div>
+            ` ) .join("") : '
+            <div class="stat-item">No AI settings found</div>
+            ' }
+          </div>
+        </div>
+      </div>
+
+      <div id="history" class="tab-content">
+        <div class="stat-card">
+          <h3>AI Interaction History</h3>
+          ${ parsedData.history.length > 0 ? parsedData.history .map( (item) =>
+          `
+          <div class="stat-item">
+            <div class="stat-label">${item.key}</div>
+            <div class="stat-value">${item.value}</div>
+          </div>
+          ` ) .join("") : '
+          <div class="stat-item">No history data found</div>
+          ' }
+        </div>
+      </div>
+
+      <div id="sessions" class="tab-content">
+        <div class="stat-card">
+          <h3>AI Sessions & Conversations</h3>
+          ${ parsedData.sessions.length > 0 ? parsedData.sessions .map(
+          (session) => `
+          <div class="stat-item">
+            <div class="stat-label">${session.key}</div>
+            <div class="stat-value">${session.value}</div>
+          </div>
+          ` ) .join("") : '
+          <div class="stat-item">No session data found</div>
+          ' }
+        </div>
+      </div>
+
+      <div id="raw" class="tab-content">
+        <div class="stat-card">
+          <h3>Raw Database Data</h3>
+          <div class="stat-item">
+            <div class="stat-label">Total Records Found:</div>
+            <div class="stat-value">${rawData.length}</div>
+          </div>
+          ${rawData .map( (item, index) => `
+          <div class="stat-item">
+            <div class="stat-label">Record ${index + 1}: ${ item.key }</div>
+            <div class="stat-value">${item.value}</div>
+          </div>
+          ` ) .join("")}
+        </div>
+      </div>
+    </div>
+
+    <script>
+      function showTab(tabName) {
+        // Hide all tab contents
+        const tabContents = document.querySelectorAll(".tab-content");
+        tabContents.forEach((content) => content.classList.remove("active"));
+
+        // Remove active class from all tabs
+        const tabs = document.querySelectorAll(".tab");
+        tabs.forEach((tab) => tab.classList.remove("active"));
+
+        // Show selected tab content
+        document.getElementById(tabName).classList.add("active");
+
+        // Add active class to clicked tab
+        event.target.classList.add("active");
+      }
+
+      function refreshData() {
+        // This would need to be implemented with message passing to the extension
+        location.reload();
+      }
+    </script>
+  </body>
+</html>
